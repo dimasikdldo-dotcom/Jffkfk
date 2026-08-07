@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ДПСЧ — вул. Чорновола 2</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background-color: #0d1117; color: #c9d1d9; padding: 15px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 600px; }
+        h1 { text-align: center; color: #58a6ff; margin-bottom: 15px; font-size: 1.2rem; }
+        .menu { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 15px; }
+        .menu button { flex: 1; padding: 8px; background: #21262d; border: 1px solid #30363d; color: #8b949e; border-radius: 6px; cursor: pointer; font-weight: bold; min-width: 70px; }
+        .menu button.active { background: #1f6feb; color: #fff; }
+        .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 15px; }
+        .tab { display: none; }
+        .tab.active { display: block; }
+        label { display: block; font-size: 0.8rem; margin: 10px 0 4px; color: #8b949e; }
+        input, select, textarea { width: 100%; padding: 10px; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; color: #fff; outline: none; }
+        .btn { width: 100%; padding: 10px; background: #238636; border: none; border-radius: 6px; color: #fff; font-weight: bold; margin-top: 15px; cursor: pointer; }
+        .item-box { background: #0d1117; border: 1px solid #30363d; padding: 10px; border-radius: 6px; margin-bottom: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #21262d; font-size: 0.85rem; vertical-align: middle; }
+        .btn-sm { padding: 4px 8px; border: none; border-radius: 4px; color: #fff; cursor: pointer; font-weight: bold; }
+        .btn-del { background: #da3633; padding: 4px 8px; border: none; border-radius: 4px; color: #fff; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>ДПСЧ — вул. Чорновола 2</h1>
+
+    <div class="menu">
+        <button class="active" onclick="tab('pass', this)">Паспорт</button>
+        <button onclick="tab('guards-list', this)">Прикордонники</button>
+        <button onclick="tab('docs', this)">Мої документи</button>
+        <button onclick="tab('tck', this)">ТЦК+</button>
+        <button onclick="tab('check', this)">Перевірка</button>
+        <button onclick="tab('admin', this)">Адмін</button>
+    </div>
+
+    <div class="card">
+        <div id="tab-pass" class="tab active">
+            <h3>Заявка на Паспорт</h3>
+            <label>ПІБ</label><input type="text" id="pass-name">
+            <label>Дата народження</label><input type="text" id="pass-dob" placeholder="напр. 01.01.2000">
+            <label>Адреса</label><input type="text" id="pass-addr" value="вул. Чорновола, 2">
+            <button class="btn" onclick="sendApp('Паспорт', 'pass-name', 'pass-dob', 'pass-addr')">Надіслати</button>
+        </div>
+
+        <div id="tab-guards-list" class="tab">
+            <h3>Діючі прикордонники</h3>
+            <div id="list-guards" style="margin-top:10px;">Оновлення...</div>
+        </div>
+
+        <div id="tab-docs" class="tab">
+            <h3>Мої документи</h3>
+            <div id="list-docs" style="margin-top:10px;">Оновлення...</div>
+        </div>
+
+        <div id="tab-tck" class="tab">
+            <h3>ТЦК+ (Військовий облік)</h3>
+            <div id="tck-card-out" style="margin-top:10px;">Оновлення...</div>
+        </div>
+
+        <div id="tab-check" class="tab">
+            <h3>Перевірка документа</h3>
+            <label>Номер документа</label><input type="number" id="check-num">
+            <button class="btn" onclick="checkDoc()">Шукати</button>
+            <div id="check-out" style="margin-top:10px;"></div>
+        </div>
+
+        <div id="tab-admin" class="tab">
+            <h3>Заявки на розгляд</h3>
+            <table>
+                <thead><tr><th>Тип</th><th>ПІБ</th><th>Дія</th></tr></thead>
+                <tbody id="admin-list"><tr><td colspan="3">Заявок немає</td></tr></tbody>
+            </table>
+
+            <h3 style="margin-top: 25px; color: #a371f7;">Видати довільний документ користувачу</h3>
+            <label>ПІБ одержувача (як у його паспорті)</label>
+            <input type="text" id="custom-doc-name" placeholder="напр. Іван Іванов">
+            <label>Назва документа</label>
+            <input type="text" id="custom-doc-type" placeholder="напр. Повістка, Посвідчення, Дозвіл">
+            <label>Текст / Вміст документа</label>
+            <textarea id="custom-doc-text" style="resize:vertical; min-height:60px;" placeholder="Введіть текст або деталі документа..."></textarea>
+            <button class="btn" style="background:#8957e5;" onclick="addCustomDocDirect()">Видати документ</button>
+
+            <h3 style="margin-top: 25px; color: #f85149;">Усі документи на сервері (ТЦК та Видалення)</h3>
+            <table>
+                <thead><tr><th>№</th><th>ПІБ</th><th>Редагувати ТЦК</th><th>Дія</th></tr></thead>
+                <tbody id="admin-docs-list"><tr><td colspan="4">Документів немає</td></tr></tbody>
+            </table>
+
+            <h3 style="margin-top: 25px;">Додати прикордонника напряму</h3>
+            <label>ПІБ</label><input type="text" id="direct-name">
+            <label>Посада</label><input type="text" id="direct-role" value="Інспектор">
+            <button class="btn" style="background:#1f6feb;" onclick="addGuardDirect()">Додати</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const DB_URL = "https://database-app-6e619-default-rtdb.europe-west1.firebasedatabase.app";
+    let localDocs = {};
+
+    function tab(id, btn) {
+        if (id === 'admin') {
+            let p = prompt("Пароль:");
+            if (p !== "26102012") { alert("Невірний пароль!"); return; }
+        }
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.menu button').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + id).classList.add('active');
+        btn.classList.add('active');
+        loadAll();
+    }
+
+    async function sendApp(type, nId, dId, aId) {
+        let name = document.getElementById(nId).value.trim();
+        let dob = document.getElementById(dId).value.trim();
+        let addr = document.getElementById(aId).value;
+
+        if (!name) { alert("Заповніть ПІБ!"); return; }
+
+        localStorage.setItem('user_name', name);
+
+        try {
+            let res = await fetch(`${DB_URL}/apps.json`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type, name, dob, addr })
+            });
+
+            if (res.ok) {
+                alert("УСПІШНО! Заявку відправлено.");
+                document.getElementById(nId).value = '';
+                document.getElementById(dId).value = '';
+                loadAll();
+            }
+        } catch (e) { alert("Помилка: " + e.message); }
+    }
+
+    async function loadAll() {
+        try {
+            let rApps = await fetch(`${DB_URL}/apps.json`);
+            let apps = await rApps.json();
+            renderAdmin(apps || {});
+
+            let rDocs = await fetch(`${DB_URL}/docs.json`);
+            localDocs = await rDocs.json() || {};
+            renderDocs(localDocs);
+            renderTCK(localDocs);
+            renderAdminDocs(localDocs);
+
+            let rGuards = await fetch(`${DB_URL}/guards.json`);
+            let guards = await rGuards.json();
+            renderGuards(guards || {});
+        } catch (e) { console.log(e); }
+    }
+
+    function renderAdmin(apps) {
+        let out = document.getElementById('admin-list');
+        out.innerHTML = '';
+        let keys = Object.keys(apps);
+        if (!keys.length) { out.innerHTML = '<tr><td colspan="3">Заявок немає</td></tr>'; return; }
+        keys.forEach(k => {
+            let a = apps[k];
+            out.innerHTML += `<tr><td><b>${a.type}</b></td><td>${a.name}</td><td>
+                <button class="btn-sm" style="background:#238636" onclick="approve('${k}')">+</button>
+                <button class="btn-sm" style="background:#da3633" onclick="removeApp('${k}')">-</button>
+            </td></tr>`;
+        });
+    }
+
+    function renderAdminDocs(docs) {
+        let out = document.getElementById('admin-docs-list');
+        out.innerHTML = '';
+        let keys = Object.keys(docs);
+        if (!keys.length) { out.innerHTML = '<tr><td colspan="4">Документів немає</td></tr>'; return; }
+
+        keys.forEach(k => {
+            let d = docs[k];
+            let liable = d.tck_liable || 'Невстановлено';
+            let status = d.tck_status || 'Невстановлено';
+
+            out.innerHTML += `<tr>
+                <td><b>№ ${d.id}</b></td>
+                <td>${d.name}<br><small style="color:#a371f7">${d.type}</small></td>
+                <td>
+                    <select id="adm-liable-${d.id}" style="padding:4px; font-size:0.75rem; margin-bottom:4px;">
+                        <option value="Невстановлено" ${liable === 'Невстановлено' ? 'selected' : ''}>Військовозобов'язаний: Невстановлено</option>
+                        <option value="Так" ${liable === 'Так' ? 'selected' : ''}>Військовозобов'язаний: Так</option>
+                        <option value="Ні" ${liable === 'Ні' ? 'selected' : ''}>Військовозобов'язаний: Ні</option>
+                    </select>
+                    <select id="adm-status-${d.id}" style="padding:4px; font-size:0.75rem;">
+                        <option value="Невстановлено" ${status === 'Невстановлено' ? 'selected' : ''}>Статус: Невстановлено</option>
+                        <option value="Розшук" ${status === 'Розшук' ? 'selected' : ''}>Статус: Розшук</option>
+                        <option value="Відстрочка" ${status === 'Відстрочка' ? 'selected' : ''}>Статус: Відстрочка</option>
+                    </select>
+                    <button class="btn-sm" style="background:#1f6feb; margin-top:4px; width:100%;" onclick="saveAdminTck('${d.id}')">💾 Зберегти ТЦК</button>
+                </td>
+                <td>
+                    <button class="btn-del" onclick="deleteDocFromServer('${k}')">❌</button>
+                </td>
+            </tr>`;
+        });
+    }
+
+    async function addCustomDocDirect() {
+        let name = document.getElementById('custom-doc-name').value.trim();
+        let type = document.getElementById('custom-doc-type').value.trim();
+        let text = document.getElementById('custom-doc-text').value.trim();
+
+        if (!name || !type) { alert("Вкажіть ПІБ та Назва документа!"); return; }
+
+        let id = Math.floor(1000 + Math.random() * 9000);
+
+        await fetch(`${DB_URL}/docs/${id}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id: id,
+                type: type,
+                name: name,
+                text: text,
+                addr: 'Офіційний документ'
+            })
+        });
+
+        alert(`Документ "${type}" успішно видано для ${name}!`);
+        document.getElementById('custom-doc-type').value = '';
+        document.getElementById('custom-doc-text').value = '';
+        loadAll();
+    }
+
+    async function saveAdminTck(docId) {
+        let liable = document.getElementById(`adm-liable-${docId}`).value;
+        let status = document.getElementById(`adm-status-${docId}`).value;
+
+        await fetch(`${DB_URL}/docs/${docId}.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tck_liable: liable, tck_status: status })
+        });
+
+        alert('Дані ТЦК успішно оновлено!');
+        loadAll();
+    }
+
+    async function deleteDocFromServer(docId) {
+        if (confirm(`Ви впевнені, що хочете видалити документ № ${docId}?`)) {
+            await fetch(`${DB_URL}/docs/${docId}.json`, { method: 'DELETE' });
+            loadAll();
+        }
+    }
+
+    async function approve(key) {
+        let res = await fetch(`${DB_URL}/apps/${key}.json`);
+        let item = await res.json();
+        if (!item) return;
+
+        let id = Math.floor(1000 + Math.random() * 9000);
+
+        await fetch(`${DB_URL}/docs/${id}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                id, 
+                type: item.type, 
+                name: item.name, 
+                dob: item.dob, 
+                addr: item.addr,
+                tck_liable: 'Невстановлено',
+                tck_status: 'Невстановлено'
+            })
+        });
+
+        if (item.type === 'Прикордонник') {
+            await fetch(`${DB_URL}/guards.json`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: item.name, role: 'Службовець ДПСЧ' })
+            });
+        }
+
+        removeApp(key);
+    }
+
+    async function removeApp(key) {
+        await fetch(`${DB_URL}/apps/${key}.json`, { method: 'DELETE' });
+        loadAll();
+    }
+
+    async function addGuardDirect() {
+        let name = document.getElementById('direct-name').value.trim();
+        let role = document.getElementById('direct-role').value;
+        if (!name) { alert("Введіть ПІБ!"); return; }
+
+        await fetch(`${DB_URL}/guards.json`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, role })
+        });
+
+        alert("Прикордонника додано!");
+        document.getElementById('direct-name').value = '';
+        loadAll();
+    }
+
+    function renderDocs(docs) {
+        let out = document.getElementById('list-docs');
+        let myName = localStorage.getItem('user_name');
+        
+        if (!myName) { out.innerHTML = 'Ви ще не створювали документів.'; return; }
+
+        out.innerHTML = '';
+        let found = false;
+        
+        Object.values(docs).forEach(d => {
+            if (d.name === myName) {
+                out.innerHTML += `<div class="item-box">
+                    <b style="color:#58a6ff">№ ${d.id} (${d.type})</b><br>
+                    <b>ПІБ:</b> ${d.name}<br>
+                    ${d.dob ? `<b>Дата народження:</b> ${d.dob}<br>` : ''}
+                    ${d.addr ? `<b>Адреса:</b> ${d.addr}<br>` : ''}
+                    ${d.text ? `<div style="margin-top:8px; padding:8px; background:#161b22; border-radius:6px; font-size:0.85rem; border:1px solid #30363d; color:#c9d1d9;"><b>Деталі:</b> ${d.text}</div>` : ''}
+                </div>`;
+                found = true;
+            }
+        });
+
+        if (!found) out.innerHTML = 'Документів на ім\'я ' + myName + ' не знайдено.';
+    }
+
+    function renderTCK(docs) {
+        let out = document.getElementById('tck-card-out');
+        let myName = localStorage.getItem('user_name');
+
+        if (!myName) {
+            out.innerHTML = 'Ви ще не подавали заявку на паспорт.';
+            return;
+        }
+
+        let myDoc = Object.values(docs).find(d => d.name === myName && d.type === 'Паспорт');
+
+        if (!myDoc) {
+            out.innerHTML = `Паспорт на ім'я <b>${myName}</b> ще не видано.`;
+            return;
+        }
+
+        let liable = myDoc.tck_liable || 'Невстановлено';
+        let status = myDoc.tck_status || 'Невстановлено';
+
+        let statusColor = '#8b949e';
+        if (status === 'Розшук') statusColor = '#f85149';
+        if (status === 'Відстрочка') statusColor = '#3fb950';
+
+        let liableColor = '#8b949e';
+        if (liable === 'Так') liableColor = '#f85149';
+        if (liable === 'Ні') liableColor = '#3fb950';
+
+        out.innerHTML = `
+            <div class="item-box" style="border-left: 4px solid ${statusColor}; padding:15px;">
+                <b style="color:#58a6ff; font-size:1.1rem;">Паспорт № ${myDoc.id}</b><br><br>
+                <b>ПІБ:</b> ${myDoc.name}<br>
+                <b>Дата народження:</b> ${myDoc.dob || 'Не вказано'}<br>
+                <hr style="border:0; border-top:1px solid #30363d; margin: 10px 0;">
+                <b>Військовозобов'язаний:</b> <b style="color:${liableColor};">${liable}</b><br>
+                <b>Статус:</b> <b style="color:${statusColor};">${status}</b><br>
+                
+                ${(liable === 'Невстановлено' || status === 'Невстановлено') ? 
+                    `<button class="btn" style="background:#238636; margin-top:15px;" onclick="generateTckData('${myDoc.id}')">Встановити дані</button>` : ''}
+            </div>
+        `;
+    }
+
+    async function generateTckData(docId) {
+        let isLiable = Math.random() < 0.5;
+        let liable = isLiable ? "Так" : "Ні";
+        let status = isLiable ? "Розшук" : "Відстрочка";
+
+        await fetch(`${DB_URL}/docs/${docId}.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tck_liable: liable, tck_status: status })
+        });
+
+        loadAll();
+    }
+
+    function renderGuards(guards) {
+        let out = document.getElementById('list-guards');
+        out.innerHTML = '';
+        let keys = Object.keys(guards);
+        if (!keys.length) { out.innerHTML = 'Немає прикордонників'; return; }
+
+        keys.forEach(k => {
+            let g = guards[k];
+            out.innerHTML += `<div class="item-box" style="border-left: 4px solid #1f6feb;">
+                <b>${g.name}</b><br>
+                <small>${g.role}</small>
+            </div>`;
+        });
+    }
+
+    function checkDoc() {
+        let num = document.getElementById('check-num').value.trim();
+        let out = document.getElementById('check-out');
+        if (!out) return;
+
+        if (localDocs[num]) {
+            let d = localDocs[num];
+
+            let liable = d.tck_liable || 'Невстановлено';
+            let status = d.tck_status || 'Невстановлено';
+
+            let statusColor = '#8b949e';
+            if (status === 'Розшук') statusColor = '#f85149';
+            if (status === 'Відстрочка') statusColor = '#3fb950';
+
+            let liableColor = '#8b949e';
+            if (liable === 'Так') liableColor = '#f85149';
+            if (liable === 'Ні') liableColor = '#3fb950';
+
+            out.innerHTML = `<div class="item-box" style="border-left: 4px solid #238636; padding: 12px;">
+                <b style="color:#238636; font-size: 1.05rem;">✅ ДІЙСНИЙ № ${d.id}</b><br><br>
+                <b>Тип:</b> ${d.type}<br>
+                <b>ПІБ:</b> ${d.name}<br>
+                ${d.dob ? `<b>Дата народження:</b> ${d.dob}<br>` : ''}
+                ${d.text ? `<small style="color:#8b949e;"><b>Деталі:</b> ${d.text}</small><br>` : ''}
+                
+                <hr style="border:0; border-top:1px solid #30363d; margin: 10px 0;">
+                <b style="color:#a371f7;">🪖 Дані ТЦК+:</b><br>
+                <b>Військовозобов'язаний:</b> <b style="color:${liableColor};">${liable}</b><br>
+                <b>Статус:</b> <b style="color:${statusColor};">${status}</b>
+            </div>`;
+        } else {
+            out.innerHTML = `<b style="color:#da3633">❌ Документ № ${num} не знайдено!</b>`;
+        }
+    }
+
+    setInterval(loadAll, 3000);
+    loadAll();
+</script>
+
+</body>
+</html>
